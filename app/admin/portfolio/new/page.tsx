@@ -13,6 +13,8 @@ function createInitialValue(): PortfolioEditorPayload {
   return {
     title: "",
     shortTitle: "",
+    shortRole: "",
+    compactIntro: false,
     slug: "",
     date: new Date().toISOString().slice(0, 10),
     displayDate: "",

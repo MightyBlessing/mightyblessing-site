@@ -13,7 +13,9 @@
 .global-dialog-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
 .global-dialog-top h2 { font-size: 18px; font-weight: 500; }
 .global-dialog-top button { min-width: 60px; min-height: 44px; font-size: 14px; }
-.global-dialog nav a { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 60px; padding: 14px 0; border-bottom: 1px solid var(--rule); font-size: 16px; line-height: 1.45; word-break: keep-all; overflow-wrap: anywhere; }
+.global-dialog nav :is(a, button) { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 60px; padding: 14px 0; border-bottom: 1px solid var(--rule); font-size: 16px; line-height: 1.45; word-break: keep-all; overflow-wrap: anywhere; }
+.global-dialog nav button[aria-current] { width: 100%; color: var(--primary); font-weight: 600; }
+.global-dialog nav button[aria-current] small { margin: 0; font-weight: 400; }
 .global-dialog nav a:hover, .global-dialog nav a[aria-current] { color: var(--primary); }
 .global-dialog nav a[aria-current] { border-left: 2px solid var(--primary); padding-left: 12px; }
 .global-dialog nav small { display: block; margin-top: 4px; color: var(--text-muted); font-size: 13px; }
@@ -55,4 +57,24 @@
   .global-header--home { padding-inline: 12px; }
   .global-header--home .home-brand-mark { width: 96px; }
   .global-header--home .global-mobile-actions { gap: 12px; }
+}
+
+.global-header--home { background: var(--stage); color: var(--stage-text); }
+.global-header--home .home-brand-mark { background-color: currentColor; }
+.global-header--home .global-mobile-actions { gap: clamp(10px, 3.6vw, 20px); }
+.global-header--home .global-mobile-actions :is(a,button):hover { color: var(--brand-purple-200); }
+.global-header--home .global-mobile-actions .mobile-inquiry {
+  min-width: 44px;
+  padding: 0 10px;
+  justify-content: center;
+  color: white;
+  background: var(--primary);
+  border-radius: 5px;
+}
+.global-header--home :is(a,button):focus-visible { outline: 2px solid var(--brand-purple-200); outline-offset: 2px; }
+@media (max-width: 374px) {
+  .global-header--home { padding-inline: 10px; gap: 6px; }
+  .global-header--home .home-brand-mark { width: 84px; }
+  .global-header--home .global-mobile-actions { gap: 10px; }
+  .global-header--home .global-mobile-actions :is(a, button) { gap: 4px; }
 }

@@ -11,11 +11,11 @@ function withEnvironment(value, callback) {
   finally { if (previous === undefined) delete process.env.NODE_ENV; else process.env.NODE_ENV = previous; }
 }
 
-test('all 35 supplied events are retained while 30 ready records appear in the local index', () => withEnvironment('development', () => {
+test('the original register and two new events retain separate public and held scopes', () => withEnvironment('development', () => {
   const index = selectIndexProjects(getAllPortfolios());
   const stored = selectIndexProjects(getAllPortfolios({ includeUnpublished: true }));
-  assert.equal(index.length, 30);
-  assert.deepEqual(new Set(stored.map(p => p.slug)), new Set(mapping.events.map(p => p.slug)));
+  assert.equal(index.length, 32);
+  assert.deepEqual(new Set(stored.map(p => p.slug)), new Set([...mapping.events.map(p => p.slug), 'ngu-concert-2026', 'vision-and-newsong-2026']));
   assert.deepEqual(mapping.events.map(p => p.sheetRow), Array.from({length:35}, (_, i) => i + 3));
   for (const entry of index) {
     const detail = getPortfolioBySlug(entry.slug);
@@ -27,10 +27,10 @@ test('all 35 supplied events are retained while 30 ready records appear in the l
   }
   const rail = selectRailProjects(index);
   const groups = groupProjectsByYear(rail);
-  assert.deepEqual(groups.map(g => [g.year, g.projects.length]), [['2026',2],['2025',5],['2024',9],['2023',3],['2022',5],['2021',4],['2020',2]]);
-  assert.equal(rail[0].date, '2026.07.25');
+  assert.deepEqual(groups.map(g => [g.year, g.projects.length]), [['2026',4],['2025',5],['2024',9],['2023',3],['2022',5],['2021',4],['2020',2]]);
+  assert.equal(rail[0].date, '2026.12.03');
   assert.equal(rail.at(-1).slug, 'kouny-online-worship-2020');
-  assert.deepEqual(selectHomeProjects(index).map(p => p.slug), ['campus-worship-2026','multitracks-korea-launch-2024','sos-2024','love-and-revival-2025']);
+  assert.deepEqual(selectHomeProjects(index).map(p => p.slug), ['campus-worship-2026', 'multitracks-korea-launch-2024', 'vision-and-newsong-2026', 'ngu-concert-2026']);
 }));
 
 test('confirmed corrections and partial scope survive the sheet import', () => withEnvironment('development', () => {
@@ -48,7 +48,7 @@ test('confirmed corrections and partial scope survive the sheet import', () => w
 
 test('production includes published events, preserves old detail URLs and excludes held records', () => withEnvironment('production', () => {
   const rail = selectRailProjects(getAllPortfolios());
-  assert.equal(rail.length, 30);
+  assert.equal(rail.length, 32);
   for (const slug of ['welove-case','the-sent-case','regional-worship-case']) assert.ok(getPortfolioBySlug(slug));
   for (const {slug} of mapping.events) {
     const stored = getPortfolioBySlug(slug, { includeUnpublished: true });
@@ -69,7 +69,7 @@ test('home curation omits held work without replacing it or changing the remaini
   const all = getAllPortfolios();
   const selected = selectFeaturedRailProjects(all);
   assert.deepEqual(selected.map(p => p.slug), ['campus-worship-2026','multitracks-korea-launch-2024','sos-2024','love-and-revival-2025','welove-reconciliation-2026']);
-  assert.equal(selectRailProjects(all).length, 30);
+  assert.equal(selectRailProjects(all).length, 32);
   assert.deepEqual(selected.filter(p => !p.image).map(p => p.slug), []);
   assert.equal(selected.find(p => p.slug === 'welove-reconciliation-2026').image, '/media/events/p043-1920.webp');
   assert.equal(selectRailProjects(all).find(p => p.slug === 'welove-reconciliation-2026').image, '/media/events/p043-1920.webp');

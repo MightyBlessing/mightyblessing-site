@@ -12,7 +12,7 @@ function local(callback) {
 
 test('enriched event records retain introductions and scope without requiring padded stories', () => local(() => {
   const index = selectIndexProjects(getAllPortfolios({ includeUnpublished: true }));
-  assert.equal(index.length, 35);
+  assert.equal(index.length, 37);
   for (const entry of index) {
     const detail = getPortfolioBySlug(entry.slug, { includeUnpublished: true });
     assert.ok(['published', 'archived'].includes(detail.frontmatter.status), entry.slug);
@@ -112,3 +112,17 @@ test('partial work, creator credits and actual photos survive richer storytellin
   assert.deepEqual(markdownImageSources(campus.content), ['/media/products/registration.webp', '/media/events/p050-1920.webp']);
   assert.equal(homeProjectTitle(toProjectLink({slug: 'campus-worship-2026', frontmatter: campus.frontmatter})), 'CAMPUS WORSHIP');
 }));
+
+test('each published case links to distinct published work and has its own introduction', () => {
+  const entries = getAllPortfolios().filter(item => item.frontmatter.status === 'published');
+  const slugs = new Set(entries.map(item => item.slug));
+  const summaries = new Set();
+  for (const { slug, frontmatter } of entries) {
+    assert.ok(!summaries.has(frontmatter.summary), slug);
+    summaries.add(frontmatter.summary);
+    const related = frontmatter.related_cases;
+    assert.ok(related.length && new Set(related).size === related.length, slug);
+    for (const link of related) assert.ok(slugs.has(link) && link !== slug, slug);
+    assert.doesNotMatch(frontmatter.summary + frontmatter.our_role, /삼성\s*라이온즈|음향 제외|제외 범위/);
+  }
+});

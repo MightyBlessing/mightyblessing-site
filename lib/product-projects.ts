@@ -9,11 +9,13 @@ export type ProductId = "grapetree" | "live-text";
 // describe only GrapeTree's on-site QR check-in, not pre-registration.
 export const productProjectRelations: { productId: ProductId; projectSlug: string; usage: string }[] = [
   { productId: "grapetree", projectSlug: "campus-worship-2026", usage: "사전 등록과 현장 QR 체크인" },
-  { productId: "live-text", projectSlug: "campus-worship-2026", usage: "공연 현장의 관객 참여" },
+  { productId: "live-text", projectSlug: "campus-worship-2026", usage: "공연 중 관객 참여" },
   { productId: "grapetree", projectSlug: "fia-welove-2026", usage: "관객 입장을 위한 현장 QR 체크인" },
   { productId: "grapetree", projectSlug: "welove-reconciliation-2026", usage: "사전 등록과 현장 QR 체크인" },
-  { productId: "live-text", projectSlug: "welove-reconciliation-2026", usage: "예배 현장의 관객 참여" },
-  { productId: "grapetree", projectSlug: "love-and-revival-2025", usage: "관객 입장을 위한 현장 QR 체크인" },
+  { productId: "live-text", projectSlug: "welove-reconciliation-2026", usage: "예배 중 관객 참여" },
+  { productId: "grapetree", projectSlug: "love-and-revival-2025", usage: "현장 QR 체크인" },
+  { productId: "grapetree", projectSlug: "vision-and-newsong-2026", usage: "층별 사전 신청과 현장 QR 체크인" },
+  { productId: "grapetree", projectSlug: "ngu-concert-2026", usage: "입장용 QR 코드 발송과 현장 체크인" },
 ];
 
 /** Accept the already publication-filtered collection from getAllPortfolios(). */

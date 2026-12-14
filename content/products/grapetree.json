@@ -1,10 +1,11 @@
 {
-  "description": "행사 신청과 QR 입장을 관리하는 플랫폼",
-  "detail": "참가자는 온라인으로 행사에 신청하고, 운영자는 등록 정보를 확인해 현장에서 QR로 입장을 처리합니다.",
+  "homeDescription": "참가 신청을 온라인으로 받고, 행사 당일에는 QR 코드로 입장을 확인합니다.",
+  "description": "온라인 참가 신청과 QR 체크인",
+  "detail": "참가자는 온라인으로 신청하고 입장할 때 QR 코드를 보여 줍니다. 운영자는 코드를 스캔해 신청 내역을 확인합니다.",
   "screen": {
     "src": "/media/products/grapetree.webp",
-    "alt": "포도나무에서 행사 티켓을 선택하는 화면",
-    "caption": "포도나무 · THE SENT 티켓 신청 화면",
+    "alt": "포도나무에서 THE SENT 태국 단기선교 참가 티켓을 선택하는 화면",
+    "caption": "THE SENT 태국 단기선교 신청 예시 · 화면의 금액은 단기선교 참가비입니다.",
     "width": 1200,
     "height": 1391
   }

@@ -45,6 +45,12 @@ function saved(state) { return matter(Buffer.from(state.files.get(filename), 'ba
 function render(data, content) { return renderToStaticMarkup(React.createElement(ProjectDetail, { project: normalizePortfolioFrontmatter(data), content })); }
 function images(html) { return [...html.matchAll(/<img\b[^>]*src="([^"]+)"/g)].map(match => match[1]); }
 
+test('series edition stays with its name and preserves the title as written', () => {
+  const title = render(originalParsed.data, '').match(/<h1>(.*?)<\/h1>/)[1];
+  assert.match(title, /<span class="whitespace-nowrap">Retouched V<\/span>/);
+  assert.equal(title.replace(/<[^>]*>/g, ''), originalParsed.data.title);
+});
+
 test('small web images reserve their actual ratio and cannot stretch to the full gallery width', () => {
   const data = { ...originalParsed.data, heroMedia: undefined, gallery: [{ type: 'image', url: '/api/preview-media/w008-500.webp', caption: '실황 캡처' }] };
   const html = render(data, '');
@@ -189,11 +195,26 @@ test('hero, inline and supporting videos render playable controls and never use 
 
 test('current detail displays edited narrative and only explicitly selected published related cases', () => {
   const html=render({...originalParsed.data,goals:'독립 목표 마커',process:'독립 운영 마커',partner:'독립 파트너 마커',related_cases:['sos-2024','fia-welove-2026','missing-case',originalParsed.data.slug,'sos-2024']},'');
-  for(const marker of ['독립 목표 마커','독립 운영 마커','독립 파트너 마커','함께 보면 좋은 프로젝트']) assert.ok(html.includes(marker),marker);
+  for(const marker of ['독립 목표 마커','독립 운영 마커','독립 파트너 마커','<h2 id="related-projects-title">관련 프로젝트</h2>']) assert.ok(html.includes(marker),marker);
   assert.equal((html.match(/href="\/portfolio\/sos-2024"/g)||[]).length,1);
   assert.equal(html.includes('href="/portfolio/fia-welove-2026"'),false);
   assert.equal(html.includes('href="/portfolio/missing-case"'),false);
-  assert.equal(render({...originalParsed.data,related_cases:[]},'').includes('함께 보면 좋은 프로젝트'),false);
+  assert.equal(render({...originalParsed.data,related_cases:[]},'').includes('id="related-projects-title"'),false);
+});
+
+test('tour stops link to the shared story and distinguish their other stops', () => {
+  const { getPortfolioBySlug } = require('../lib/content.ts');
+  const overview = getPortfolioBySlug('welove-case');
+  assert.match(overview.content, /조화/);
+  for (const slug of overview.frontmatter.related_cases) {
+    const stop = getPortfolioBySlug(slug);
+    const html = render(stop.frontmatter, stop.content);
+    assert.match(html, /href="\/portfolio\/welove-case"/);
+    assert.doesNotMatch(stop.content, /참고 영상/);
+    const descriptions = stop.frontmatter.related_cases.map(id => getPortfolioBySlug(id).frontmatter.shortRole);
+    assert.equal(new Set(descriptions).size, descriptions.length);
+    for (const description of descriptions) assert.ok(html.includes(description), description);
+  }
 });
 
 test('all review endpoints are recognized in relative, absolute, encoded and poster URLs', () => {
@@ -280,7 +301,7 @@ test('archive dates do not invent days for month-only events or dated collection
     ['love-and-revival-2025', '2025', '12.26–27'],
     ['campus-worship-2026', '2026', '07.25'],
     ['welove-case', '2022', ''],
-    ['the-sent-case', '2023', ''],
+    ['the-sent-case', '2023', '2023–2025'],
     ['regional-worship-case', '2020', '2020–2022'],
   ]) {
     const source = matter(fs.readFileSync(path.join(__dirname, `../content/portfolio/${slug}.md`), 'utf8'));
@@ -298,8 +319,8 @@ test('supporting portraits stay small, roles precede the hero and inquiry retain
   assert.doesNotMatch(html, /class="detail-hero"/);
   assert.match(html, /\/inquiry\?project=gyeongnam-worship-2024/);
   const campus = render(originalParsed.data, originalParsed.content);
-  assert.ok(campus.includes('마이티블레싱 수행 범위'));
-  assert.ok(campus.indexOf('마이티블레싱 수행 범위') < campus.indexOf('class="detail-hero"'));
+  assert.ok(campus.includes('aria-label="마이티블레싱이 맡은 일"'));
+  assert.ok(campus.indexOf('마이티블레싱이 맡은 일') < campus.indexOf('class="detail-hero"'));
   assert.deepEqual(images(campus), [originalParsed.data.heroMedia.url, registration, '/media/events/p050-1920.webp']);
 });
 
@@ -326,3 +347,16 @@ test('inquiry context resolves only visible projects and never echoes an arbitra
   const empty=render({...originalParsed.data, roles:[], our_role:''},'');
   assert.doesNotMatch(empty,/detail-role-summary/);
  });
+
+test('compact intro displays facts once, retains credits and falls back to the description without facts', () => {
+  const data = { ...originalParsed.data, compactIntro: true, title:'제목', summary:'메타용 소개', location:'단일 장소', credits:[{name:'크레딧 원작자',role:'제작'}] };
+  const html = render(data, '');
+  assert.equal((html.match(/단일 장소/g)||[]).length, 1);
+  assert.equal((html.match(/3,000명/g)||[]).length, 1);
+  assert.doesNotMatch(html, /메타용 소개/);
+  assert.match(html, /크레딧 원작자/);
+  assert.match(html, /detail-role-summary/);
+  assert.doesNotMatch(render({...data,credits:[]}, ''), /프로젝트 정보/);
+  assert.match(render({...data,location:'',metrics:[]}, ''), /메타용 소개/);
+  assert.match(render({...data,compactIntro:false}, ''), /메타용 소개/);
+});

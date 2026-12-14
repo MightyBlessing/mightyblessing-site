@@ -61,7 +61,31 @@ test('commit-time conflicts close the load/save race and repository failures are
   await assert.rejects(saveAdminProduct(q,undefined,g.repository),/저장 결과를 확인하지 못했습니다/);
 });
 
-test('public home products read the persisted screen source and descriptions', () => {
+test('home copy can be edited separately and survives screen changes from older editors', async () => {
+  const f = fixture();
+  for (const id of ['grapetree', 'live-text']) {
+    const old = await getAdminProduct(id, f.repository);
+    const saved = await saveAdminProduct({...payload(old), homeDescription:'  현장에서 쓰는 도구  '},undefined,f.repository);
+    assert.equal(saved.value.homeDescription,'현장에서 쓰는 도구');
+    assert.equal(saved.value.description,old.description);
+    assert.deepEqual(saved.value.screen,old.screen);
+    const hidden = await saveAdminProduct({...payload(saved.value),removeScreen:true},undefined,f.repository);
+    assert.equal(hidden.value.homeDescription,saved.value.homeDescription);
+    await saveAdminProduct({...payload(hidden.value),homeDescription:' '},undefined,f.repository);
+    assert.equal((await getAdminProduct(id,f.repository)).homeDescription,undefined);
+  }
+});
+
+test('invalid home descriptions and products outside the home leave content untouched', async () => {
+  const f = fixture();
+  for (const [id, homeDescription] of [['live-text',7], ['grapetree','가'.repeat(301)], ['twoline','홈 소개']]) {
+    const p = payload(await getAdminProduct(id,f.repository));
+    await assert.rejects(saveAdminProduct({...p,homeDescription},undefined,f.repository), /홈 소개/);
+  }
+  assert.equal(f.commits.length,0);
+});
+
+test('public products read the persisted screen source and descriptions', () => {
   const products=getFeaturedProducts();
-  for(const p of products) { const raw=JSON.parse(fs.readFileSync(`content/products/${p.id}.json`)); assert.equal(p.screen.src,raw.screen.src); assert.equal(p.description,raw.description); }
+  for(const p of products) { const raw=JSON.parse(fs.readFileSync(`content/products/${p.id}.json`)); assert.equal(p.screen.src,raw.screen.src); assert.equal(p.description,raw.description); assert.equal(p.homeDescription,raw.homeDescription); }
 });

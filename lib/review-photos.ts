@@ -13,7 +13,15 @@ export function getReviewPhoto(source: string) {
 
 export function reviewPhotoSrcSet(source: string) {
   const photo = getReviewPhoto(source);
-  return photo?.widths.map(width => `${source.slice(0, source.lastIndexOf("/"))}/${photo.id}-${width}.webp ${width}w`).join(", ");
+  if (!photo) return undefined;
+  // Legacy filenames record the requested width. Some originals were smaller,
+  // so more than one file can have the same intrinsic width.
+  const variants = new Map<number, string>();
+  for (const width of photo.widths) {
+    const pixels = Math.min(width, photo.width);
+    variants.set(pixels, `${source.slice(0, source.lastIndexOf("/"))}/${photo.id}-${width}.webp ${pixels}w`);
+  }
+  return [...variants.values()].join(", ");
 }
 
 export function isReviewPhotoFile(file: string) {

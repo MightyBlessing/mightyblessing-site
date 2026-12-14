@@ -19,9 +19,9 @@ test('held cases remain editable but cannot leak through details, search, indexe
       process.env.NODE_ENV = environment;
       const visible = getAllPortfolios();
       const stored = getAllPortfolios({ includeUnpublished: true });
-      assert.equal(stored.length, 38);
+      assert.equal(stored.length, 40);
       assert.deepEqual(stored.filter(p => p.frontmatter.status === 'archived').map(p => p.slug).sort(), [...held].sort());
-      assert.equal(selectRailProjects(visible).length, 30);
+      assert.equal(selectRailProjects(visible).length, 32);
       for (const slug of held) {
         const original = getPortfolioBySlug(slug, { includeUnpublished: true });
         assert.ok(original.frontmatter.summary);

@@ -5,7 +5,7 @@ export const homeHeroCopy = {
   // First two words share the upper line; the last word forms the foundation.
   headline: ["live", "event", "production"],
   promise: "상상을 현실로 만듭니다.",
-  definition: ["공연과 행사를 기획하고, 현장에서 실행합니다.", "등록·입장·관객 참여를 위한 도구도 직접 만듭니다."],
+  definition: ["공연과 행사를 기획하고 현장을 운영합니다.", "참가 신청과 관객 참여 도구도 직접 만듭니다."],
   description: ["공연과 행사의 기획·연출부터", "프로덕션, 현장 운영, 디지털 경험까지."],
   mobileDescription: "기획·연출 · 프로덕션 · 현장 운영 · 디지털 경험",
   photo: {

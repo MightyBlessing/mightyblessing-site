@@ -7,19 +7,20 @@ slug: love-and-revival-2025
 date: '2025-12-26'
 displayDate: "2025.12.26–27"
 location: 주안장로교회 부평성전
-summary: "주안장로교회 부평성전에서 두 회차로 진행한 WELOVE ‘LOVE & REVIVAL’ 예배입니다."
+summary: "주안장로교회 부평성전에서 이틀간 열린 위러브 예배입니다."
 roles:
   - 행사 기획
   - 현장 연출
   - 영상·자막 송출
   - 관객 운영
+  - QR 티켓 확인과 입장 안내
 categories:
   - 라이브 공연
 excludedRoles:
   - 음향
 railOrder: 4
-homeOrder: 4
-our_role: '행사 기획과 현장 연출, 영상·자막 송출, 관객 안내를 맡았습니다. 관객 입장에는 포도나무 QR 체크인을 사용했습니다.'
+shortRole: "이틀간 두 차례 예배 · 현장 QR 체크인"
+our_role: "두 차례 예배를 기획하고 연출했습니다. 영상과 자막을 송출하고 관객의 입장을 안내했습니다."
 metrics:
   - label: 회차별 규모
     value: '5,000명'
@@ -32,13 +33,23 @@ heroMedia:
   caption: LOVE & REVIVAL · 2025.12
 gallery:
   - type: image
-    url: /media/events/r2179-1920.webp
-    alt: LOVE & REVIVAL의 무대와 객석
-    caption: 무대와 객석의 현장 모습
+    url: /media/events/r2370-1920.webp
+    alt: LOVE & REVIVAL 무대 뒤에서 헤드셋을 쓰고 한 손을 든 스태프
+    caption: 헤드셋을 쓰고 한 손을 든 스태프
 search_terms:
+  - 입장 팔찌
+  - 이벤터스 사전 등록
+  - 구역별 대기 장소
   - WELOVE LOVE & REVIVAL
   - LOVE & REVIVAL
+related_cases:
+  - campus-worship-2026
+  - vision-and-newsong-2026
 ---
-## 등록과 현장 입장을 연결
+## 무대 뒤에서
 
-사전 등록은 이벤터스에서 진행하고, 현장 QR 체크인은 포도나무로 운영했습니다. 입장 안내는 티켓 확인과 팔찌 교환, 구역별 대기와 입장 순서를 나누어 준비했습니다. 온라인으로 등록한 관객이 현장 부스를 거쳐 각 구역으로 이동하는 과정을 다뤘습니다.
+![헤드셋을 쓰고 한 손을 든 스태프](/media/events/r2370-1920.webp)
+
+## 등록과 입장 팔찌
+
+사전 등록은 이벤터스에서 받았습니다. 현장에서는 포도나무로 QR 티켓을 확인한 뒤 팔찌를 건네며 구역별 대기 장소와 입장 시간을 안내했습니다.

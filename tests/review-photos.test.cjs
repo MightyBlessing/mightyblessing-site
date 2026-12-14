@@ -107,5 +107,31 @@ test('confirmed local photos reach project cards and details without publishing 
   assert.match(busan.frontmatter.gallery[0].alt, /관객을 안내/);
   assert.match(busan.frontmatter.gallery[0].caption, /관객 안내/);
   assert.equal(getReviewPhoto('/api/preview-media/r3249-1920.webp').height, 2560);
-  assert.equal(getAllPortfolios({ includeUnpublished: true }).filter(p => p.frontmatter.status === 'published').length, 33);
+  assert.equal(getAllPortfolios({ includeUnpublished: true }).filter(p => p.frontmatter.status === 'published').length, 35);
+});
+
+test('new home and story photos expose real file widths and keep tour stops separate', async () => {
+  const sharp = require('sharp');
+  for (const id of ['p082', 'p075', 'r3072', 'r3069', 'r2370', 'p009', 'r0932', 'r3177']) {
+    const source = '/media/events/' + id + '-1920.webp';
+    const photo = getReviewPhoto(source);
+    const widths = [];
+    for (const item of imageSrcSet(source).split(', ')) {
+      const [url, descriptor] = item.split(' ');
+      const metadata = await sharp('public' + url).metadata();
+      assert.equal(descriptor, metadata.width + 'w', url);
+      assert.equal(metadata.exif, undefined, url);
+      widths.push(metadata.width);
+    }
+    assert.deepEqual(widths, [...new Set([640, Math.min(1280, photo.width), photo.width])]);
+  }
+  const record = slug => getPortfolioBySlug(slug).frontmatter;
+  assert.match(record('campus-worship-2026').heroMedia.url, /p047-/);
+  const tour = record('welove-case');
+  assert.match(tour.heroMedia.url, /r3069-1920\.webp$/);
+  assert.match(tour.heroMedia.caption, /포토존 설치/);
+  assert.doesNotMatch(tour.heroMedia.caption + tour.heroMedia.alt, /부산|전주|용인/);
+  assert.deepEqual(tour.gallery.map(m => m.url.split('/').pop()), ['r3072-1920.webp']);
+  assert.match(record('welove-tour-busan-2022').heroMedia.url, /r3172-1920\.webp$/);
+  assert.match(record('welove-tour-busan-2022').gallery[0].url, /r3177-/);
 });

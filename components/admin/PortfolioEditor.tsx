@@ -405,6 +405,16 @@ export function PortfolioEditor({
                   목록 표시: {homeProjectTitle({ title: value.shortTitle?.trim() || value.title.trim(), year: value.date.slice(0, 4) }) || "제목을 입력해 주세요"}
                 </p>
               </div>
+              <div className="sm:col-span-2">
+                <FieldLabel label="목록용 한 줄 설명" hint="홈과 목록, 관련 프로젝트에 보여 줄 업무를 짧게 적어 주세요. 비워 두면 앞의 두 역할을 보여 줍니다." />
+                <input
+                  aria-label="목록용 한 줄 설명"
+                  value={value.shortRole || ""}
+                  onChange={(event) => updateField("shortRole", event.target.value)}
+                  placeholder="예) 연극과 라이브 공연 사이의 무대 전환"
+                  className="mt-2 w-full rounded-2xl border border-white/10 bg-black/20 px-4 py-3 text-white outline-none placeholder:text-white/26 focus:border-[#a9bcff]"
+                />
+              </div>
               <div>
                 <FieldLabel label="Slug" hint="공개 상세 주소입니다. 저장 후에는 기존 링크 보호를 위해 변경할 수 없습니다." />
                 <input
@@ -438,9 +448,16 @@ export function PortfolioEditor({
                   rows={4}
                   className="mt-2 w-full rounded-[1.4rem] border border-white/10 bg-black/20 px-4 py-3 text-white outline-none placeholder:text-white/26 focus:border-[#a9bcff]"
                 />
+                <label className="mt-3 flex items-start gap-2 text-sm text-white/80">
+                  <input type="checkbox" className="mt-1" checked={Boolean(value.compactIntro)}
+                    onChange={event => updateField("compactIntro", event.target.checked)} />
+                  <span>상세 상단에 장소와 규모만 간단히 표시
+                    <span className="block text-xs text-white/60">행사 소개는 검색 결과와 링크 공유에 사용합니다. 맡은 일은 그대로 표시합니다.</span>
+                  </span>
+                </label>
               </div>
               <div>
-                <FieldLabel label="장소" hint="상세 페이지 상단 fact band에 들어가는 위치 정보입니다." />
+                <FieldLabel label="장소" hint="프로젝트가 열린 장소를 적어 주세요." />
                 <input
                   aria-label="장소"
                   value={value.location || ""}
@@ -449,7 +466,7 @@ export function PortfolioEditor({
                 />
               </div>
               <div>
-                <FieldLabel label="파트너" hint="협업 파트너나 주최 측이 있으면 상세 fact band에 노출됩니다." />
+                <FieldLabel label="파트너" hint="함께한 단체나 주최 측을 프로젝트 정보에 표시합니다." />
                 <input
                   aria-label="파트너"
                   value={value.partner || ""}

@@ -13,7 +13,7 @@ test('published event media and home film ship as static files without developme
   process.env.NODE_ENV = 'production';
   try {
     const events = getAllPortfolios().filter(p => p.frontmatter.schemaVersion === 2);
-    assert.equal(events.length, 30);
+    assert.equal(events.length, 32);
     const urls = new Set();
     for (const { slug, frontmatter: p } of events) {
       const media = [p.thumbnail, p.heroMedia?.url, p.heroMedia?.poster, ...p.gallery.flatMap(m => [m.url, m.poster]), ...markdownImageSources(getPortfolioBySlug(slug).content)].filter(Boolean);

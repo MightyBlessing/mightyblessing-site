@@ -41,12 +41,13 @@ const flush = async () => { for (let i = 0; i < 10; i++) await Promise.resolve()
 
 // Drive the real component's event handlers with isolated hook state. No request
 // leaves this test: fetch, mail provider responses, and timers are controlled.
-function form(fetchMock, { hydrated = true, reference } = {}) {
+function form(fetchMock, { hydrated = true, reference, drafts = new Map(), confirm = () => true } = {}) {
   const slots = [];
   const cleanups = [];
   let cursor = 0, tree, focused, requests = 0, lastRequest;
   let mounted = true, updatesAfterUnmount = 0;
   const hooks = {
+    useContext: () => drafts,
     useId: () => 'test-inquiry',
     useSyncExternalStore: (_subscribe, getSnapshot) => hydrated ? getSnapshot() : false,
     useRef: initial => {
@@ -74,7 +75,7 @@ function form(fetchMock, { hydrated = true, reference } = {}) {
   vm.runInNewContext(compiled, {
     exports,
     require: name => name === 'react' ? hooks : require(name),
-    AbortController, setTimeout, clearTimeout,
+    AbortController, setTimeout, clearTimeout, window: { confirm },
     fetch: (url, options) => {
       requests++;
       lastRequest = { url, options };
@@ -111,7 +112,7 @@ function form(fetchMock, { hydrated = true, reference } = {}) {
   return {
     render, field, button, nodes, text, fill,
     valid() { fill('email', 'review@example.invalid'); fill('message', '문의 내용 & 한글'); },
-    submit() { return tree.props.onSubmit({ preventDefault() {} }); },
+    submit() { return nodes().find(node => node.type === 'form').props.onSubmit({ preventDefault() {} }); },
     unmount() { mounted = false; cleanups.forEach(cleanup => cleanup?.()); },
     get requests() { return requests; },
     get lastRequest() { return lastRequest; },
@@ -298,12 +299,111 @@ test('case context preserves empty-message validation and accompanies the mail d
   const payload = JSON.parse(ui.lastRequest.options.body);
   assert.match(payload.message, /비슷한 공연을 준비합니다\.[\s\S]*참고 프로젝트: CAMPUS WORSHIP[\s\S]*\/portfolio\/campus-worship-2026/);
   assert.equal(ui.field('message').props.value, '비슷한 공연을 준비합니다.');
-  const draft = ui.nodes().find(node => node.type === 'a' && node.props.href.startsWith('mailto:') && node.props.href.includes('?subject='));
+  const draft = ui.nodes().find(node => node.type === 'a' && node.props.children === '메일 작성 창 열기 ↗');
+  assert.ok(new URL(draft.props.href).searchParams.get('body').includes('비슷한 공연을 준비합니다.'));
   assert.match(decodeURIComponent(draft.props.href), /참고 프로젝트: CAMPUS WORSHIP/);
+  const fullLink = require('../lib/seo.ts').toAbsoluteUrl(reference.path);
+  assert.match(fullLink, /^https?:\/\//);
+  assert.ok(payload.message.endsWith(fullLink));
+  assert.ok(new URL(draft.props.href).searchParams.get('body').endsWith(fullLink));
+  const review = ui.nodes().find(node => node.type === 'a' && node.props.href === reference.path);
+  assert.equal(review.props.target, '_blank');
+  assert.match(review.props.rel, /noopener/);
+  assert.match(ui.text(), /새 탭/);
   const remove = ui.nodes().find(node => node.type === 'button' && node.props.type === 'button');
   remove.props.onClick(); ui.render();
   assert.equal(ui.nodes().some(node => node.type === 'a' && node.props.href.startsWith('mailto:') && node.props.href.includes('?subject=')), false, 'remove stale draft when context changes');
   assert.equal(ui.field('message').props.value, '비슷한 공연을 준비합니다.');
   await ui.submit(); ui.render();
   assert.equal(JSON.parse(ui.lastRequest.options.body).message, '비슷한 공연을 준비합니다.');
+});
+
+test('checks the email domain and counts the attached project against the message limit', async () => {
+  const reference = { title: 'CAMPUS WORSHIP', path: '/portfolio/campus-worship-2026' };
+  const ui = form(api(), { reference });
+  ui.fill('email', 'name@localhost');
+  ui.fill('message', '행사 문의');
+  await ui.submit(); ui.render();
+  assert.equal(ui.requests, 0);
+  assert.equal(ui.focused, 'email');
+  ui.fill('email', 'name@example.invalid');
+  ui.fill('message', '가'.repeat(10000));
+  await ui.submit(); ui.render();
+  assert.equal(ui.requests, 0);
+  assert.equal(ui.focused, 'message');
+  ui.nodes().find(node => node.type === 'button' && node.props.type === 'button').props.onClick();
+  ui.render();
+  assert.equal(ui.field('message').props['aria-invalid'], false);
+  await ui.submit();
+  assert.equal(ui.requests, 1);
+});
+
+test('direct email carries only the selected project, never the typed message or reply address', () => {
+  const reference = { title: 'WELOVE LOVE & REVIVAL 2025', path: '/portfolio/love-and-revival-2025' };
+  const ui = form(api(), { reference });
+  const direct = () => ui.nodes().find(n => n.props?.className === 'inquiry-direct').props.href;
+  const href = new URL(direct());
+  assert.equal(href.searchParams.get('subject'), '[프로젝트 문의] ' + reference.title);
+  assert.equal(href.searchParams.get('body'), '참고 프로젝트: ' + reference.title + '\n' + require('../lib/seo.ts').toAbsoluteUrl(reference.path));
+  ui.valid();
+  assert.equal(direct(), href.href);
+  assert.equal(ui.nodes().find(n => n.props?.className === 'inquiry-copy').props.type, 'button');
+  ui.nodes().find(n => n.type === 'button' && n.props.children === '해제').props.onClick();
+  ui.render();
+  assert.equal(direct(), 'mailto:contact@mightyblessing.com');
+  assert.equal(ui.field('message').props.value, '문의 내용 & 한글');
+  assert.equal(ui.requests, 0);
+});
+
+test('returning to the same inquiry restores only its fields and reference choice', async () => {
+  const drafts = new Map();
+  const reference = { path: '/portfolio/campus-worship-2026', title: 'CAMPUS WORSHIP' };
+  const ui = form(api(), { drafts, reference });
+  ui.valid();
+  ui.nodes().find(n => n.props?.children === '해제').props.onClick();
+  ui.render();
+  await ui.submit(); ui.render();
+  assert.match(ui.text(), /메일 앱/);
+  ui.fill('company', 'hidden');
+  ui.unmount();
+  const restored = form(async () => Response.json({ ok: true, delivery: 'email' }), { drafts, reference });
+  assert.equal(restored.field('email').props.value, 'review@example.invalid');
+  assert.equal(restored.field('message').props.value, '문의 내용 & 한글');
+  assert.equal(restored.field('company').props.value, '');
+  assert.doesNotMatch(restored.text(), /해제|메일 앱/);
+  assert.equal(form(api(), { drafts }).field('email').props.value, '');
+  assert.equal(form(api(), { drafts, reference: { ...reference, path: '/portfolio/ngu-concert-2026' } }).field('message').props.value, '');
+  await restored.submit(); restored.render();
+  assert.equal(drafts.size, 0);
+  assert.equal(form(api(), { drafts, reference }).field('message').props.value, '');
+});
+
+test('a failed request and cancelled reset keep the draft until explicit deletion', async () => {
+  const drafts = new Map();
+  let accept = false;
+  const ui = form(async () => new Response(null, { status: 500 }), { drafts, confirm: () => accept });
+  ui.valid();
+  await ui.submit(); ui.render();
+  const reset = () => ui.nodes().find(n => n.props?.children === '작성 내용 지우기').props.onClick();
+  reset(); ui.render();
+  assert.equal(form(api(), { drafts }).field('message').props.value, '문의 내용 & 한글');
+  accept = true;
+  reset(); ui.render();
+  assert.equal(ui.field('email').props.value, '');
+  assert.equal(drafts.size, 0);
+  assert.equal(ui.focused, 'email');
+});
+
+test('adding a removed reference back keeps the text and updates the direct email', () => {
+  const drafts = new Map();
+  const reference = { path: '/portfolio/sos-2024', title: 'SOS 2024' };
+  const ui = form(api(), { drafts, reference });
+  ui.valid();
+  for (const label of ['해제', '참고 프로젝트 다시 넣기']) {
+    ui.nodes().find(n => n.props?.children === label).props.onClick();
+    ui.render();
+    assert.equal(ui.field('message').props.value, '문의 내용 & 한글');
+    assert.equal(drafts.get(reference.path).includeReference, label !== '해제');
+    assert.equal(ui.nodes().find(n => n.props?.className === 'inquiry-direct').props.href.includes('?subject='), label !== '해제');
+  }
 });

@@ -6,7 +6,12 @@ import { guardEditorNavigation } from "@/lib/admin/editor-navigation";
 import { productNames, type ProductEditorPayload, type ProductEditorValue } from "@/lib/product-content-types";
 
 function toPayload(value: ProductEditorValue): ProductEditorPayload {
-  return { id: value.id, revision: value.revision, description: value.description, detail: value.detail, alt: value.screen?.alt || "", caption: value.screen?.caption || "", removeScreen: value.screenHidden === true };
+  return {
+    id: value.id, revision: value.revision,
+    homeDescription: value.id === "twoline" ? undefined : value.homeDescription ?? "",
+    description: value.description, detail: value.detail,
+    alt: value.screen?.alt || "", caption: value.screen?.caption || "", removeScreen: value.screenHidden === true,
+  };
 }
 
 export function ProductEditor({ initialValue }: { initialValue: ProductEditorValue }) {
@@ -33,7 +38,7 @@ export function ProductEditor({ initialValue }: { initialValue: ProductEditorVal
     window.addEventListener("beforeunload", warn);
     return () => { document.removeEventListener("click", leave, true); window.removeEventListener("beforeunload", warn); };
   }, [dirty]);
-  function change(key: keyof Pick<ProductEditorPayload, "description" | "detail" | "alt" | "caption">, value: string) {
+  function change(key: "homeDescription" | "description" | "detail" | "alt" | "caption", value: string) {
     setDraft(current => ({ ...current, [key]: value })); setMessage("");
   }
   async function save(event: FormEvent<HTMLFormElement>) {
@@ -46,7 +51,7 @@ export function ProductEditor({ initialValue }: { initialValue: ProductEditorVal
       try { result = await response.json(); } catch { throw new Error("저장 응답을 확인하지 못했습니다. 입력을 보관하고 다시 확인해 주세요."); }
       if (!response.ok || !result.ok || !result.value?.revision) throw new Error(response.status === 401 ? "로그인이 만료되었습니다. 입력을 보관한 뒤 다시 로그인해 주세요." : result.error || "저장하지 못했습니다.");
       setSaved(result.value); setDraft(toPayload(result.value)); setFile(undefined); if (fileInput.current) fileInput.current.value = "";
-      setMessage(result.commitSha ? `저장했습니다. 운영 반영은 빌드·배포 후 확인해 주세요. 커밋 ${result.commitSha.slice(0, 7)}` : "로컬에 저장했습니다. 홈과 제품 페이지에서 확인할 수 있습니다. 운영 반영은 배포가 필요합니다.");
+      setMessage(result.commitSha ? `저장했습니다. 운영 반영은 빌드·배포 후 확인해 주세요. 커밋 ${result.commitSha.slice(0, 7)}` : "로컬에 저장했습니다. 운영 반영은 배포가 필요합니다.");
     } catch (cause) { setError(true); setMessage(cause instanceof Error ? cause.message : "저장하지 못했습니다. 입력은 유지됩니다."); }
     finally { inFlight.current = false; setBusy(false); }
   }
@@ -55,10 +60,14 @@ export function ProductEditor({ initialValue }: { initialValue: ProductEditorVal
   return <div className="max-w-3xl">
     <Link href="/admin/products" className="underline underline-offset-4">← 제품 목록</Link>
     <h1 className="mt-6 text-3xl font-semibold">{productNames[saved.id]} 편집</h1>
-    <p className="mt-4 text-neutral-300">화면 이미지와 소개 문구를 수정합니다. 포도나무·LIVE TEXT는 홈과 제품 페이지에, 두줄자막은 제품 페이지에 반영됩니다.</p>
+    <p className="mt-4 text-neutral-300">{saved.id === "twoline" ? "제품 페이지에 표시할 소개 문구와 화면 이미지를 수정합니다." : "홈에는 현장 사진과 홈 소개 문구가 표시됩니다. 화면 이미지는 제품 페이지에만 표시됩니다."}</p>
     <form onSubmit={save} className="mt-8">
       <fieldset disabled={busy} className="space-y-6 disabled:opacity-70">
-        <label className="block">한 줄 소개<input className={field} value={draft.description} onChange={event => change("description", event.target.value)} required maxLength={300} /></label>
+        {saved.id !== "twoline" && <label className="block">홈 소개 문구
+          <textarea className={field} value={draft.homeDescription} onChange={event => change("homeDescription", event.target.value)} maxLength={300} rows={2} />
+          <span className="mt-2 block text-sm text-neutral-300">비워 두면 제품 페이지의 한 줄 소개를 사용합니다.</span>
+        </label>}
+        <label className="block">제품 페이지 한 줄 소개<input className={field} value={draft.description} onChange={event => change("description", event.target.value)} required maxLength={300} /></label>
         <label className="block">상세 설명<textarea className={field} value={draft.detail} onChange={event => change("detail", event.target.value)} required maxLength={3000} rows={4} /></label>
         <label className="block">화면 이미지<input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" className="mt-2 block w-full rounded border border-neutral-500 p-3" onChange={event => {
           const selected = event.target.files?.[0];

@@ -2,7 +2,11 @@
 .film-story-label { position: absolute; top: var(--film-inset); left: var(--film-inset); right: var(--film-inset); color: #fff; font-size: 14px; line-height: 1.5; letter-spacing: -.01em; text-align: center; }
 .home-film-message { top: 45%; transform: translateY(-50%); text-align: center; }
 .production-home-body .home-film-definition { margin-inline: auto; text-align: center; text-wrap: balance; }
-.home-film-shade { background: linear-gradient(180deg, rgb(0 0 0 / .35), rgb(0 0 0 / .62) 32%, rgb(0 0 0 / .62) 62%, rgb(0 0 0 / .72)); }
+.home-film-shade {
+  background: linear-gradient(180deg, #0007, #0001 25%, #0003 53%, #000b 95%),
+    radial-gradient(ellipse at 50% 49%, #0009 15%, transparent 76%);
+}
+.home-film-definition, .home-film-project, .film-story-label { text-shadow: 0 1px 6px #000b; }
 .production-home-body .home-film-message .film-story-title { position: relative; height: clamp(132px, 24cqi, 244px); font-size: clamp(80px, 20cqi, 210px); line-height: .98; text-align: center; }
 .film-type-scenes { display: none; }
 .home-film-hero[data-type-active] .film-type-scenes { display: block; }
@@ -29,4 +33,31 @@
 @media (prefers-reduced-motion: reduce) {
   .home-film-hero[data-type-active] .film-type-scenes { display: none; }
   .home-film-hero[data-type-active] .film-type-fallback { visibility: visible; }
+}
+
+/* Keep playback and project controls in the first small portrait viewport. */
+@media (max-width: 599px) and (max-height: 667px) {
+  .site-content .home-film-hero { height: max(480px, calc(100svh - 88px)); min-height: 480px; }
+  .production-home-body .home-film-message .film-story-title { height: 28cqi; }
+  .production-home-body .home-film-definition { margin-top: 14px; font-size: 14px; line-height: 1.65; }
+  .home-film-project { bottom: 78px; }
+  .home-film-control, .home-film-discover { bottom: 16px; }
+  .film-story-label { top: 18px; font-size: 12px; }
+}
+
+/* In a short landscape viewport the project and both controls share the bottom row. */
+@media (orientation: landscape) and (min-width: 480px) and (max-width: 1023px) and (max-height: 667px) {
+  .site-content .home-film-hero { --film-inset: 18px; height: calc(100svh - 88px); min-height: 220px; }
+  .film-story-label { top: clamp(8px, 3svh, 16px); font-size: 11px; }
+  .home-film-message { top: min(43%, 50% - 24px); }
+  .production-home-body .home-film-message .film-story-title { height: 25svh; }
+  .film-type-fallback, .film-type-signature { font-size: 11.5svh; }
+  .production-home-body .home-film-definition { margin-top: 8px; max-width: none; font-size: 14px; }
+  .home-film-definition span { display: inline; }
+  .home-film-definition span + span { margin-left: .25em; }
+  .home-film-project { bottom: 12px; right: 236px; }
+  .home-film-project a { font-size: 13px; gap: 8px; }
+  .production-home-body .home-film-project p { font-size: 12px; }
+  .home-film-control { bottom: 14px; right: 16px; }
+  .home-film-discover { bottom: 14px; left: auto; right: 88px; font-size: 13px; }
 }

@@ -96,7 +96,7 @@ function editor(initialValue, fetchMock, mode = 'edit') {
   }
   render();
   return {
-    render, nodes, navigation, requests,
+    render, nodes, text, navigation, requests,
     get tree() { return tree; },
     field(value) { return nodes().find(node => ['input', 'textarea'].includes(node.type) && node.props.value === value); },
     fileInputs() { return nodes().filter(node => node.type === 'input' && node.props.type === 'file'); },
@@ -235,6 +235,7 @@ test('saved slugs cannot be renamed through the API in any content state', async
 test('home order control changes current selection and resolves the occupied slot without losing metadata', async () => {
   const state=await fixture();
   const original=matter(source);
+  state.files.set('content/portfolio/campus-worship-2026.md', Buffer.from(matter.stringify(original.content, {...original.data, homeOrder: 1})).toString('base64'));
   state.files.set('content/portfolio/other.md',Buffer.from(matter.stringify('Other story',{...original.data,slug:'other',title:'Other',homeOrder:2,internalEvidence:{keep:true}})).toString('base64'));
   const payload=portfolioDocumentToPayload((await listAdminPortfolios(state.repository)).find(item=>item.slug==='other'));
   const ui=editor(payload,state.request);
@@ -256,6 +257,7 @@ test('editor round-trips separate titles and an explicit clear restores the deta
   const field = label => ui.nodes().find(node => node.type === 'input' && node.props['aria-label'] === label);
   field('상세 제목').props.onChange({target:{value:'새로운 공식 행사명 2026'}});
   field('목록용 제목').props.onChange({target:{value:'  목록에서 찾는 이름 2026  '}});
+  field('목록용 한 줄 설명').props.onChange({target:{value:'  무대 전환과 입장 안내  '}});
   ui.render();
   const preview = ui.nodes().find(node => node.props?.['aria-label'] === '목록 제목 미리보기');
   assert.ok(preview.props.children.includes('목록에서 찾는 이름'));
@@ -264,12 +266,16 @@ test('editor round-trips separate titles and an explicit clear restores the deta
   const saved = read();
   assert.equal(saved.title, '새로운 공식 행사명 2026');
   assert.equal(saved.shortTitle, '목록에서 찾는 이름 2026');
+  assert.equal(saved.shortRole, '무대 전환과 입장 안내');
+  assert.equal(field('목록용 한 줄 설명').props.value, saved.shortRole);
   assert.equal(field('목록용 제목').props.value, saved.shortTitle);
   assert.equal(homeProjectTitle(toProjectLink({slug:saved.slug,frontmatter:saved})), '목록에서 찾는 이름');
   assert.equal(state.payload.title, 'WELOVE Retouched V — CAMPUS WORSHIP 2026');
-  field('목록용 제목').props.onChange({target:{value:'   '}});ui.render();
+  field('목록용 제목').props.onChange({target:{value:'   '}});
+  field('목록용 한 줄 설명').props.onChange({target:{value:''}});ui.render();
   await ui.save();ui.render();
   assert.equal(read().shortTitle, undefined);
+  assert.equal(read().shortRole, undefined);
   assert.equal(field('목록용 제목').props.value, '');
   assert.equal(homeProjectTitle(toProjectLink({slug:saved.slug,frontmatter:read()})), '새로운 공식 행사명');
 });
@@ -289,5 +295,25 @@ test('a list-only name remains searchable without duplicating it in aliases', ()
   } finally {
     fs.readFileSync=originalRead;
     if (previousEnv===undefined) delete process.env.NODE_ENV; else process.env.NODE_ENV=previousEnv;
+  }
+});
+
+test('the editor keeps the summary when the compact project header is toggled', async () => {
+  const state = await fixture();
+  const ui = editor(state.payload, (url, options) => state.request(url, options));
+  const checkbox = () => {
+    const label = ui.nodes().find(node => node.type === 'label' && ui.text(node).includes('상세 상단에 장소와 규모'));
+    assert.ok(label);
+    return ui.nodes(label).find(node => node.type === 'input' && node.props.type === 'checkbox');
+  };
+  for (const checked of [true,false]) {
+    checkbox().props.onChange({target:{checked}});
+    ui.render();
+    await ui.save();
+    ui.render();
+    const saved = matter(Buffer.from(state.files.values().next().value, 'base64').toString()).data;
+    assert.equal(Boolean(saved.compactIntro), checked);
+    assert.equal(checkbox().props.checked, checked);
+    assert.equal(saved.summary, state.payload.summary);
   }
 });

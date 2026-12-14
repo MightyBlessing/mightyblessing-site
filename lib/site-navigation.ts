@@ -1,4 +1,9 @@
+export const instagramUrl = "https://www.instagram.com/mightyblessing_/";
 export const blogUrl = process.env.NEXT_PUBLIC_BLOG_URL || "https://blog.mightyblessing.com/";
+
+export function inquiryHref(slug?: string) {
+  return slug ? `/inquiry?project=${encodeURIComponent(slug)}` : "/inquiry";
+}
 
 /** Public site routes; the design-system home keeps its in-page review anchors. */
 export function siteNavigation(preview = false) {

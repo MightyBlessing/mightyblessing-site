@@ -57,6 +57,8 @@ export type PortfolioEditorPayload = {
   revision?: string;
   title: string;
   shortTitle?: string;
+  shortRole?: string;
+  compactIntro?: boolean;
   slug: string;
   date: string;
   displayDate?: string;
@@ -106,6 +108,8 @@ export function portfolioDocumentToPayload(document: AdminPortfolioDocument): Po
     revision: document.revision,
     title: document.frontmatter.title,
     shortTitle: document.frontmatter.shortTitle || "",
+    shortRole: document.frontmatter.shortRole || "",
+    compactIntro: Boolean(document.frontmatter.compactIntro),
     slug: document.slug,
     date: document.frontmatter.date,
     displayDate: document.frontmatter.displayDate || "",
@@ -286,7 +290,7 @@ function serializePortfolioFile(frontmatter: PortfolioFrontmatter, content: stri
   const originalGallery = Array.isArray(original.gallery) ? original.gallery : [];
   // Only fields supported by this editor can replace their source values.
   // New schema blocks, review records and nested credits survive legacy editing.
-  const editableFields = new Set(["title", "shortTitle", "slug", "mediaId", "date", "displayDate", "homeOrder", "status", "featured", "featured_order", "location", "partner", "summary", "roles", "categories", "search_terms", "goals", "our_role", "process", "metrics", "related_cases", "thumbnail", "heroMedia", "gallery"]);
+  const editableFields = new Set(["title", "shortTitle", "shortRole", "compactIntro", "slug", "mediaId", "date", "displayDate", "homeOrder", "status", "featured", "featured_order", "location", "partner", "summary", "roles", "categories", "search_terms", "goals", "our_role", "process", "metrics", "related_cases", "thumbnail", "heroMedia", "gallery"]);
   const retained = Object.fromEntries(Object.entries(original).filter(([key]) => !editableFields.has(key)));
 
   const data = Object.fromEntries(
@@ -497,7 +501,8 @@ export async function saveAdminPortfolio(
     throw new RequestError("편집 데이터 형식이 올바르지 않습니다.");
   }
   if (!["create", "update", "draft", "publish", "archive"].includes(action) || !["draft", "published", "archived"].includes(payload.status)) throw new RequestError("저장 상태가 올바르지 않습니다.");
-  const strings = [payload.previousSlug, payload.revision, payload.displayDate, payload.location, payload.partner, payload.goals, payload.our_role, payload.process];
+  if (payload.compactIntro !== undefined && typeof payload.compactIntro !== "boolean") throw new RequestError("상세 소개 설정이 올바르지 않습니다.");
+  const strings = [payload.previousSlug, payload.revision, payload.displayDate, payload.location, payload.partner, payload.goals, payload.our_role, payload.shortRole, payload.process];
   if (strings.some(value => value !== undefined && typeof value !== "string") || [payload.roles, payload.categories, payload.search_terms, payload.related_cases].some(list => list.some(value => typeof value !== "string")) || payload.metrics.some(item => !item || typeof item.label !== "string" || typeof item.value !== "string") || payload.gallery.length > 30) throw new RequestError("편집 데이터 형식이 올바르지 않습니다.");
   for (const media of [payload.heroMedia, ...payload.gallery]) {
     if (!media || !["image", "video"].includes(media.type) || typeof media.alt !== "string") throw new RequestError("미디어 정보가 올바르지 않습니다.");
@@ -567,6 +572,7 @@ export async function saveAdminPortfolio(
       title: payload.title.trim(),
       // Omission preserves older editor requests; an explicit empty value clears it.
       shortTitle: payload.shortTitle === undefined ? existing?.frontmatter.shortTitle : payload.shortTitle.trim() || undefined,
+      shortRole: payload.shortRole === undefined ? existing?.frontmatter.shortRole : payload.shortRole.trim() || undefined,
       slug: nextSlug,
       mediaId,
       date: payload.date,
@@ -578,6 +584,7 @@ export async function saveAdminPortfolio(
       location: payload.location?.trim() || undefined,
       partner: payload.partner?.trim() || undefined,
       summary: payload.summary.trim(),
+      compactIntro: payload.compactIntro ?? existing?.frontmatter.compactIntro,
       roles: payload.roles.map((item) => item.trim()).filter(Boolean),
       categories: payload.categories.map((item) => item.trim()).filter(Boolean),
       search_terms: payload.search_terms.map((item) => item.trim()).filter(Boolean),

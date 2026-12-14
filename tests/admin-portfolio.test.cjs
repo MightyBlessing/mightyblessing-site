@@ -58,6 +58,20 @@ test('editing a title retains v2 fields and nested metadata without exposing pri
   assert.equal(publicData.credits[0].approval, undefined);
 });
 
+test('older requests preserve the list description and malformed descriptions do not commit', async () => {
+  const state = fixture();
+  const payload = await payloadFor(state);
+  await saveAdminPortfolio({ ...payload, shortRole: '  구역별 입장 안내  ' }, noUploads(), 'update', state.services);
+  const older = await payloadFor(state);
+  assert.equal(older.shortRole, '구역별 입장 안내');
+  delete older.shortRole;
+  await saveAdminPortfolio(older, noUploads(), 'update', state.services);
+  assert.equal(saved(state).shortRole, '구역별 입장 안내');
+  const invalid = { ...await payloadFor(state), shortRole: ['중계'] };
+  await assert.rejects(saveAdminPortfolio(invalid, noUploads(), 'update', state.services), /형식/);
+  assert.equal(state.commits.length, 2);
+});
+
 test('older requests preserve a missing shortTitle while malformed values are rejected', async () => {
   const state = fixture();
   const payload = await payloadFor(state);
@@ -127,8 +141,8 @@ test('public reading excludes review drafts in production and blocks path traver
     for (const slug of ['welove-case', 'the-sent-case', 'regional-worship-case']) assert.ok(getPortfolioBySlug(slug));
     process.env.NODE_ENV = 'development';
     const all = getAllPortfolios();
-    assert.deepEqual(selectHomeProjects(all).map(p => p.slug), ['campus-worship-2026', 'multitracks-korea-launch-2024', 'sos-2024', 'love-and-revival-2025']);
-    assert.equal(selectRailProjects(all).length, 30);
+    assert.deepEqual(selectHomeProjects(all).map(p => p.slug), ['campus-worship-2026', 'multitracks-korea-launch-2024', 'vision-and-newsong-2026', 'ngu-concert-2026']);
+    assert.equal(selectRailProjects(all).length, 32);
     assert.ok(getPortfolioBySlug('campus-worship-2026'));
   } finally { if (previous === undefined) delete process.env.NODE_ENV; else process.env.NODE_ENV = previous; }
 });
@@ -140,4 +154,20 @@ test('local preview media cannot be switched to published by the admin editor', 
   await assert.rejects(saveAdminPortfolio(payload, noUploads(), 'publish', state.services), /로컬 검토용 미디어는 공개할 수 없습니다/);
   assert.equal(state.commits.length, 0);
   assert.equal(saved(state).heroMedia.storageKey, 'portfolio/original/hero.jpg');
+});
+
+test('compact intro can be enabled and cleared, but omitted flags keep the existing setting', async () => {
+  const state = fixture();
+  const initial = await payloadFor(state);
+  await saveAdminPortfolio({ ...initial, compactIntro: true }, noUploads(), 'update', state.services);
+  const legacy = await payloadFor(state);
+  assert.equal(legacy.compactIntro, true);
+  delete legacy.compactIntro;
+  await saveAdminPortfolio(legacy, noUploads(), 'update', state.services);
+  assert.equal(saved(state).compactIntro, true);
+  const next = await payloadFor(state);
+  await assert.rejects(saveAdminPortfolio({ ...next, compactIntro: 'false' }, noUploads(), 'update', state.services), /상세 소개/);
+  await saveAdminPortfolio({ ...next, compactIntro: false }, noUploads(), 'update', state.services);
+  assert.equal(saved(state).compactIntro, undefined);
+  assert.equal(saved(state).summary, initial.summary);
 });

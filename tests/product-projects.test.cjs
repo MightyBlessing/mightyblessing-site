@@ -11,7 +11,7 @@ function withEnvironment(value, callback) {
 
 test('production product recommendations cannot reveal unpublished application records', () => withEnvironment('production', () => {
   const publicProjects = getAllPortfolios();
-  assert.equal(publicProjects.length, 33);
+  assert.equal(publicProjects.length, 35);
   for (const product of ['grapetree', 'live-text']) {
     const links = getProductProjects(product, publicProjects);
     assert.ok(links.length > 0);

@@ -17,6 +17,8 @@ export type PortfolioStatus = "draft" | "published" | "archived";
 export type PortfolioFrontmatter = {
   schemaVersion?: number;
   shortTitle?: string;
+  shortRole?: string;
+  compactIntro?: boolean;
   displayDate?: string;
   homeOrder?: number;
   railOrder?: number;
@@ -66,6 +68,8 @@ export function normalizePortfolioFrontmatter(frontmatter: Partial<PortfolioFron
   return {
     schemaVersion: frontmatter.schemaVersion,
     shortTitle: frontmatter.shortTitle,
+    shortRole: frontmatter.shortRole,
+    compactIntro: frontmatter.compactIntro === true || undefined,
     displayDate: frontmatter.displayDate,
     homeOrder: frontmatter.homeOrder,
     railOrder: frontmatter.railOrder,
@@ -230,6 +234,7 @@ export function filterPortfolios({
       [
         frontmatter.title,
         frontmatter.shortTitle || "",
+        frontmatter.shortRole || "",
         ...(frontmatter.roles || []),
         ...(frontmatter.categories || []),
         ...(frontmatter.search_terms || []),

@@ -19,6 +19,17 @@ export function homeProjectTitle({ title, year }: Pick<ProjectLink, "title" | "y
     : title;
 }
 
+/** One editorial line for cards, the archive and related work. Keep role tags for filtering. */
+export function projectRoleLine(project: Pick<PortfolioFrontmatter, "shortRole" | "roles">) {
+  return project.shortRole?.trim() || project.roles.slice(0, 2).join(" · ");
+}
+
+export function projectFacts(project: Pick<PortfolioFrontmatter, "location" | "metrics">) {
+  return [project.location, ...(project.metrics ?? []).map(item =>
+    item.label === "초청 규모" ? `${item.value} 초청` : `${item.label} ${item.value}`
+  )].filter(Boolean).join(" · ");
+}
+
 export function projectDisplayDate(project: Pick<PortfolioFrontmatter, "date" | "displayDate">) {
   return (project.displayDate?.trim() || project.date).replaceAll("-", ".");
 }
@@ -43,9 +54,11 @@ export function toProjectLink({ slug, frontmatter: project }: PortfolioEntry): P
 }
 
 export function imageSrcSet(url: string) {
+  const registered = reviewPhotoSrcSet(url);
+  if (registered) return registered;
   return /^\/(?:api\/preview-media|media\/events)\/[pr]\d{3,4}-1920\.webp$/.test(url)
     ? [640, 1280, 1920].map((width) => `${url.replace("-1920", `-${width}`)} ${width}w`).join(", ")
-    : reviewPhotoSrcSet(url);
+    : undefined;
 }
 
 export function selectHomeProjects(projects: PortfolioEntry[]) {
@@ -90,4 +103,14 @@ export function selectRailProjects(projects: PortfolioEntry[]) {
 export function groupProjectsByYear<T extends { year: string }>(projects: T[]) {
   const years = [...new Set(projects.map(({ year }) => year))].sort((a, b) => b.localeCompare(a));
   return years.map((year) => ({ year, projects: projects.filter((project) => project.year === year) }));
+}
+
+const archiveHighlights = ["vision-and-newsong-2026", "ngu-concert-2026", "multitracks-korea-launch-2024"];
+
+// Archive curation is independent of the editor's home order.
+export function selectArchiveHighlights(index: PortfolioEntry[]) {
+  return archiveHighlights.flatMap(slug => {
+    const entry = index.find(item => item.slug === slug && item.frontmatter.status === "published");
+    return entry && toProjectLink(entry).image ? [entry] : [];
+  });
 }

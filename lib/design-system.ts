@@ -1,5 +1,5 @@
 import type { PortfolioEntry } from "./content";
-import { toProjectLink, type ProjectLink } from "./project-presentation";
+import { projectRoleLine, toProjectLink, type ProjectLink } from "./project-presentation";
 
 /** Public presentation fields only. Review evidence and input paths never cross into the browser. */
 export type SystemProject = ProjectLink & {
@@ -9,6 +9,8 @@ export type SystemProject = ProjectLink & {
   excludedRoles: string[];
   category: string;
   ourRole: string;
+  roleLine: string;
+  metrics?: { label: string; value: string }[];
   credits: { name: string; role: string }[];
 };
 
@@ -20,7 +22,9 @@ export function toSystemProject(project: PortfolioEntry): SystemProject {
     roles: project.frontmatter.roles,
     excludedRoles: project.frontmatter.excludedRoles || [],
     category: project.frontmatter.categories[0] || "프로젝트",
+    metrics: project.frontmatter.metrics,
     ourRole: project.frontmatter.our_role || "",
+    roleLine: projectRoleLine(project.frontmatter),
     credits: project.frontmatter.credits || [],
   };
 }
@@ -28,6 +32,7 @@ export function toSystemProject(project: PortfolioEntry): SystemProject {
 // Values live in globals.css. The catalogue refers to the same CSS properties.
 export const colorTokens = [
   { label: "Brand purple", token: "--primary", use: "브랜드 · 주요 행동" },
+  { label: "Stage", token: "--stage", use: "홈 · 탐색 · 사진이 있는 프로젝트" },
   { label: "Paper", token: "--background", use: "기본 바탕" },
   { label: "Ink", token: "--foreground", use: "제목 · 본문" },
   { label: "Muted", token: "--text-muted", use: "보조 정보 · 캡션" },

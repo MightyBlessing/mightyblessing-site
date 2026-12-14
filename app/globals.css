@@ -10,6 +10,10 @@
 }
 
 :root {
+  --stage: #101013;
+  --stage-text: #faf9fc;
+  --stage-muted: #b7b6c0;
+  --stage-rule: #39383e;
   --background: #ffffff;
   --foreground: #171717;
   --primary: #7500ff;
@@ -70,6 +74,8 @@
 }
 
 @theme inline {
+  --color-stage: var(--stage);
+  --color-stage-text: var(--stage-text);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: "Pretendard Variable", "Pretendard", system-ui, sans-serif;
@@ -274,7 +280,10 @@ body:has(.project-dialog[open]) { overflow: hidden; }
 .archive-year h2 span { font-size: 11px; color: #707070; font-weight: 400; }
 .archive-row { display: grid; grid-template-columns: 42px minmax(0, 1fr) 150px 16px; gap: 20px; border-top: 1px solid var(--rule); padding: 24px 0; align-items: baseline; transition: color var(--motion-feedback) linear; }
 .archive-row:last-child { border-bottom: 1px solid var(--rule); }
-.archive-row:hover h3, .archive-row:hover .archive-arrow { color: var(--primary); }
+.archive-row:focus :is(h3, .archive-arrow) { color: var(--primary); }
+@media (hover: hover) and (pointer: fine) {
+  .archive-row:hover :is(h3, .archive-arrow) { color: var(--primary); }
+}
 .archive-date { font-size: 12px; color: #707070; font-variant-numeric: tabular-nums; }
 .archive-row h3 { font-size: 18px; font-weight: 500; line-height: 1.5; word-break: keep-all; overflow-wrap: anywhere; letter-spacing: -.025em; }
 .archive-row p { margin-top: 8px; font-size: 13px; line-height: 1.6; color: #707070; word-break: keep-all; }
@@ -282,7 +291,6 @@ body:has(.project-dialog[open]) { overflow: hidden; }
 .archive-arrow { font-size: 17px; }
 .archive-empty { padding: 80px 0; font-size: 16px; line-height: 1.8; color: #707070; }
 .archive-contact { margin-top: 120px; border-top: 1px solid var(--rule); padding-top: 40px; }
-.archive-contact p { margin-bottom: 24px; font-size: 24px; letter-spacing: -.04em; word-break: keep-all; }
 @media (min-width: 768px) and (max-width: 1423px) { .home-contact { margin-inline: 56px; } }
 @media (min-width: 1280px) and (max-height: 700px) { .rail-preview { display: none; } }
 @media (max-width: 767px) {
@@ -300,7 +308,6 @@ body:has(.project-dialog[open]) { overflow: hidden; }
   .archive-scope { grid-column: 2; margin-top: -4px; font-size: 12px; }
   .archive-arrow { grid-column: 3; grid-row: 1; }
   .archive-contact { margin-top: 80px; }
-  .archive-contact p { font-size: 22px; }
 }
 .detail-heading { padding: 45px 56px 70px; }
 .detail-back { display: inline-block; font-size: 12px; color: #737373; margin-bottom: 68px; }

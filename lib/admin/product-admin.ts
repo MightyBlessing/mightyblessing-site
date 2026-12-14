@@ -18,6 +18,9 @@ export async function saveAdminProduct(input: unknown, file: File | undefined, r
   if (!input || typeof input !== "object") throw new RequestError("편집 데이터가 올바르지 않습니다.");
   const p = input as Record<string, unknown>;
   if (!isProductId(p.id) || typeof p.removeScreen !== "boolean") throw new RequestError("제품 정보가 올바르지 않습니다.");
+  if (p.homeDescription !== undefined && (p.id === "twoline" || typeof p.homeDescription !== "string" || p.homeDescription.length > 300)) {
+    throw new RequestError("홈 소개 문구를 확인해 주세요.");
+  }
   for (const [key, maximum] of Object.entries({ description: 300, detail: 3000, alt: 500, caption: 500 })) {
     if (typeof p[key] !== "string" || (p[key] as string).length > maximum) throw new RequestError("문구 형식 또는 길이를 확인해 주세요.");
   }
@@ -42,6 +45,7 @@ export async function saveAdminProduct(input: unknown, file: File | undefined, r
     screen = { src, width: (rotated ? metadata.height : metadata.width)!, height: (rotated ? metadata.width : metadata.height)!, alt: "", caption: "" };
   }
   const data: ProductContent = {
+    homeDescription: p.homeDescription === undefined ? current.homeDescription : p.homeDescription.trim() || undefined,
     description: (p.description as string).trim(), detail: (p.detail as string).trim(),
     screenHidden: p.removeScreen,
     screen: screen ? { ...screen, alt: (p.alt as string).trim(), caption: (p.caption as string).trim() } : null,
